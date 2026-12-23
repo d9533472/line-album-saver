@@ -792,7 +792,7 @@ namespace LineAlbumSaver {
         readonly Bitmap nmdcLogo, lineLogo;
         readonly ComboBox windows = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Fill, FlatStyle = FlatStyle.Flat, DrawMode = DrawMode.OwnerDrawFixed };
         readonly TextBox dest = new TextBox { Dock = DockStyle.Fill, ReadOnly = true, BorderStyle = BorderStyle.None, TabStop = false };
-        readonly Btn refresh, browse, scan, download, stop, recheck, openDir, selAll, selNone, del, feedback;
+        readonly Btn refresh, browse, scan, download, stop, recheck, openDir, selAll, selNone, delAll, delNone, del, feedback;
         readonly NumericUpDown timeout = new NumericUpDown { Minimum = 60, Maximum = 7200, Value = 600, Increment = 60, TextAlign = HorizontalAlignment.Center, BorderStyle = BorderStyle.None };
         readonly Label hint = new Label { AutoSize = true };
         readonly Label chipAll, chipOk, chipSkip, chipBad;
@@ -822,7 +822,7 @@ namespace LineAlbumSaver {
             scan = MakeButton("①  快速掃描相簿"); scan.Primary = true; scan.Font = new Font(Font.FontFamily, 8.5f, FontStyle.Bold); scan.Padding = new Padding(P(10), P(3), P(10), P(3));
             download = MakeButton("②  下載勾選的相簿"); download.Primary = true; download.Font = scan.Font; download.Padding = scan.Padding;
             stop = MakeButton("■  停止  F8"); stop.Danger = true; stop.Enabled = false;
-            recheck = MakeButton("✓  重新核對"); openDir = MakeButton("開啟資料夾"); selAll = MakeButton("全選"); selNone = MakeButton("全不選"); del = MakeButton("🗑  刪除勾選的相簿"); del.Danger = true;
+            recheck = MakeButton("✓  重新核對"); openDir = MakeButton("開啟資料夾"); selAll = MakeButton("全選下載"); selNone = MakeButton("全不選下載"); delAll = MakeButton("全選刪除"); delNone = MakeButton("全不選刪除"); del = MakeButton("🗑  刪除勾選的相簿"); del.Danger = true;
             feedback = MakeButton("✉  意見回饋"); tips.SetToolTip(feedback, "回報問題或給作者建議");
             chipAll = Chip(Theme.Text, Color.FromArgb(22, 42, 58)); chipOk = Chip(Theme.GreenHi, Theme.OkBg); chipSkip = Chip(Theme.Muted, Theme.SkipBg); chipBad = Chip(Theme.Red, Theme.BadBg);
 
@@ -865,16 +865,17 @@ namespace LineAlbumSaver {
             root.Controls.Add(setup, 0, 1);
 
             // 下載結果
-            var result = CardTable("相簿清單（勾選要下載的）", "ALBUMS"); result.Dock = DockStyle.Fill; result.AutoSize = false; result.Margin = new Padding(P(12), P(5), P(12), P(5));
+            var result = CardTable("相簿清單（勾選要下載／刪除的）", "ALBUMS"); result.Dock = DockStyle.Fill; result.AutoSize = false; result.Margin = new Padding(P(12), P(5), P(12), P(5));
             var chips = new FlowLayoutPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = false, Anchor = AnchorStyles.Left, Margin = new Padding(0), BackColor = Theme.Card };
             chips.Controls.Add(chipAll); chips.Controls.Add(chipOk); chips.Controls.Add(chipSkip); chips.Controls.Add(chipBad);
-            var bar = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 5, Margin = new Padding(0, 0, 0, P(6)), BackColor = Theme.Card };
-            bar.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize)); bar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100)); for (int i = 0; i < 3; i++) bar.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-            del.Anchor = selAll.Anchor = selNone.Anchor = openDir.Anchor = AnchorStyles.Right; openDir.Margin = new Padding(0);
-            // 第一列：統計；第二列：刪除（左）、全選/全不選/開啟資料夾（右）
-            bar.Controls.Add(chips, 0, 0); bar.SetColumnSpan(chips, 5);
-            del.Anchor = AnchorStyles.Left; chips.Margin = new Padding(0, 0, 0, P(4));
-            bar.Controls.Add(del, 0, 1); bar.Controls.Add(selAll, 2, 1); bar.Controls.Add(selNone, 3, 1); bar.Controls.Add(openDir, 4, 1);
+            var bar = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 7, Margin = new Padding(0, 0, 0, P(6)), BackColor = Theme.Card };
+            for (int i = 0; i < 3; i++) bar.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize)); bar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100)); for (int i = 0; i < 3; i++) bar.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            selAll.Anchor = selNone.Anchor = openDir.Anchor = AnchorStyles.Right; openDir.Margin = new Padding(0);
+            // 第一列：統計；第二列：刪除/全選刪除/全不選刪除（左）、全選下載/全不選下載/開啟資料夾（右）
+            bar.Controls.Add(chips, 0, 0); bar.SetColumnSpan(chips, 7);
+            del.Anchor = delAll.Anchor = delNone.Anchor = AnchorStyles.Left; chips.Margin = new Padding(0, 0, 0, P(4));
+            tips.SetToolTip(delAll, "勾選所有張數核對完全相符的相簿（其他的不能刪）");
+            bar.Controls.Add(del, 0, 1); bar.Controls.Add(delAll, 1, 1); bar.Controls.Add(delNone, 2, 1); bar.Controls.Add(selAll, 4, 1); bar.Controls.Add(selNone, 5, 1); bar.Controls.Add(openDir, 6, 1);
             result.Controls.Add(bar);
             SetupGrid();
             var gridHost = new Panel { Dock = DockStyle.Fill, Padding = new Padding(1), BackColor = Theme.Border, Margin = new Padding(0) };
@@ -904,6 +905,7 @@ namespace LineAlbumSaver {
             scan.Click += (s, e) => Scan();
             download.Click += (s, e) => DownloadPicked();
             selAll.Click += (s, e) => SetAll(true); selNone.Click += (s, e) => SetAll(false);
+            delAll.Click += (s, e) => SetAllDelete(true); delNone.Click += (s, e) => SetAllDelete(false);
             del.Click += (s, e) => DeletePicked();
             stop.Click += (s, e) => { if (cts != null) { cts.Cancel(); Log("收到停止指令，處理完目前動作後停止。"); } };
             recheck.Click += (s, e) => Recheck();
@@ -1036,6 +1038,12 @@ namespace LineAlbumSaver {
                 if (e.ColumnIndex == 0) rows[e.RowIndex].Selected = on; else rows[e.RowIndex].Delete = on && rows[e.RowIndex].Deletable;
                 UpdateSummary(); UpdateButtons();
             };
+            // 點「下載」「刪除」欄標題：整欄切換（還有沒勾的就全勾，否則全不勾）
+            grid.ColumnHeaderMouseClick += (s, e) => {
+                if (busy || e.Button != MouseButtons.Left) return;
+                if (e.ColumnIndex == 0) SetAll(rows.Any(r => !r.Selected));
+                else if (e.ColumnIndex == 1) SetAllDelete(rows.Any(r => r.Deletable && !r.Delete));
+            };
             grid.CellDoubleClick += (s, e) => { if (e.ColumnIndex > 1 && e.RowIndex >= 0 && e.RowIndex < rows.Count && Directory.Exists(rows[e.RowIndex].Folder)) Process.Start("explorer.exe", "\"" + rows[e.RowIndex].Folder + "\""); };
         }
 
@@ -1102,6 +1110,7 @@ namespace LineAlbumSaver {
             scan.Enabled = ready; download.Enabled = ready && rows.Any(r => r.Selected && r.Abs >= 0);
             del.Enabled = ready && rows.Any(r => r.Delete && r.Deletable);
             stop.Enabled = busy; refresh.Enabled = browse.Enabled = recheck.Enabled = windows.Enabled = selAll.Enabled = selNone.Enabled = !busy;
+            delAll.Enabled = !busy && rows.Any(r => r.Deletable); delNone.Enabled = !busy && rows.Any(r => r.Delete);
             grid.Columns[0].ReadOnly = busy;
             header.Invalidate();
             if (busy) return;
@@ -1281,6 +1290,12 @@ namespace LineAlbumSaver {
 
         void SetAll(bool on) {
             foreach (var r in rows) { r.Selected = on; Report(r); }
+            UpdateSummary(); UpdateButtons();
+        }
+
+        // 刪除欄全選：只勾得到張數核對完全相符的
+        void SetAllDelete(bool on) {
+            foreach (var r in rows) { r.Delete = on && r.Deletable; Report(r); }
             UpdateSummary(); UpdateButtons();
         }
 
